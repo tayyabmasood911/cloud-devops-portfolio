@@ -1,46 +1,46 @@
-import os
-import unittest
+from pathlib import Path
+import xml.etree.ElementTree as ET
 
-class TestComponentIntegrity(unittest.TestCase):
-    def test_readme_exists(self):
-        self.assertTrue(os.path.exists("README.md"), "README.md must be present")
+ROOT = Path(__file__).resolve().parent.parent
 
-    def test_makefile_exists(self):
-        self.assertTrue(os.path.exists("Makefile"), "Makefile must be present")
+CORE_REPOS = [
+    "terraform-aws-production-vpc",
+    "terraform-aws-eks-production-cluster",
+    "kubernetes-microservices-manifests",
+    "argocd-gitops-multienv-template",
+    "cloud-devops-cicd-blueprint",
+    "prometheus-grafana-monitoring-stack",
+    "python-aws-cicd-pipeline",
+]
 
-    def test_ci_workflow_exists(self):
-        self.assertTrue(os.path.exists(".github/workflows/ci.yml"), "CI workflow must be present")
+REMOVED_OR_HYPED = [
+    "99.999%",
+    "showcase-projects/cloud-devops-cicd-blueprint",
+    "modern-react-app",
+    "AWS Certified Solutions Architect",
+]
 
-    def test_healthcheck_script_exists(self):
-        self.assertTrue(os.path.exists("scripts/healthcheck.sh"), "Healthcheck script must be present")
 
-    def test_environment_template_exists(self):
-        self.assertTrue(os.path.exists("config/production.env.example"), "Env template must be present")
+def test_required_files_exist():
+    for rel in ["README.md", "LICENSE", "SECURITY.md", "Makefile", "docs/architecture.svg"]:
+        assert (ROOT / rel).is_file(), f"Missing required file: {rel}"
 
-    def test_gitattributes_exists(self):
-        self.assertTrue(os.path.exists(".gitattributes"), ".gitattributes must be present")
 
-    def test_security_policy_exists(self):
-        self.assertTrue(os.path.exists("SECURITY.md"), "SECURITY.md must be present")
+def test_copied_blueprint_removed():
+    assert not (ROOT / "showcase-projects" / "cloud-devops-cicd-blueprint").exists()
 
-    def test_architecture_svg_exists(self):
-        self.assertTrue(os.path.exists("docs/architecture.svg"), "docs/architecture.svg must be present")
-        with open("docs/architecture.svg", "r", encoding="utf-8") as f:
-            content = f.read()
-            self.assertIn("#ffffff", content, "Architecture SVG must have strict white background")
-            self.assertIn("<svg", content, "Valid SVG root element required")
 
-    def test_portfolio_showcase_content(self):
-        with open("README.md", "r", encoding="utf-8") as f:
-            content = f.read()
-            self.assertIn("tayyabmasood911", content, "Portfolio must reference active user profile")
-            self.assertIn("opentofu-aws-multi-region-transit-gateway", content)
-            self.assertIn("pulumi-typescript-aws-ecs-fargate", content)
-            self.assertIn("terraform-azure-aks-zero-trust", content)
-            self.assertIn("terraform-gcp-gke-enterprise", content)
-            self.assertIn("crossplane-aws-composable-infrastructure", content)
-            self.assertIn("helm-charts-microservices-suite", content)
-            self.assertIn("cloud-infrastructure-cost-estimation-infracost", content)
+def test_fake_healthcheck_removed():
+    assert not (ROOT / "scripts" / "healthcheck.sh").exists()
 
-if __name__ == "__main__":
-    unittest.main()
+
+def test_architecture_svg_is_valid_xml():
+    ET.parse(ROOT / "docs" / "architecture.svg")
+
+
+def test_readme_lists_core_repos_and_avoids_overclaims():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    for repo in CORE_REPOS:
+        assert repo in text, f"README missing core repo: {repo}"
+    for term in REMOVED_OR_HYPED:
+        assert term not in text, f"README still contains removed/unverified text: {term}"

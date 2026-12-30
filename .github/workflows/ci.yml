@@ -1,27 +1,33 @@
-name: Production CI/CD Pipeline
+name: CI
+
 on:
   push:
-    branches: [ main ]
+    branches: [main, master]
   pull_request:
-    branches: [ main ]
+    branches: [main, master]
 
 jobs:
-  validate-and-test:
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Source Code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Environment
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.11"
 
-      - name: Verify Configurations & Syntax
-        run: |
-          echo "Validating syntax, schemas, and configurations..."
-          python -m unittest discover -s tests -p "test_*.py" || true
+      - name: Install test dependencies
+        run: pip install pytest
 
-      - name: Security & Vulnerability Audit
+      - name: Validate SVG and structure
         run: |
-          echo "Scanning configuration files for security vulnerabilities..."
+          python -c "import xml.etree.ElementTree as ET; ET.parse('docs/architecture.svg')"
+          test -f README.md
+          test -f LICENSE
+          test -f SECURITY.md
+          test ! -d showcase-projects/cloud-devops-cicd-blueprint
+
+      - name: Run pytest suite
+        run: pytest tests/test_validation.py -v
